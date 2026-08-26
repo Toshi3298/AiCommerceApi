@@ -145,6 +145,18 @@ builder.Services
 
 builder.Services.AddAuthorization();
 
+string[] allowedOrigins =
+    builder.Configuration
+        .GetSection("Cors:AllowedOrigins")
+        .Get<string[]>()
+    ?? [];
+
+if (allowedOrigins.Length == 0)
+{
+    throw new InvalidOperationException(
+        "En az bir CORS origin tanımlanmalıdır.");
+}
+
 builder.Services.AddCors(options =>
 {
     options.AddPolicy(
@@ -152,8 +164,7 @@ builder.Services.AddCors(options =>
         policy =>
         {
             policy
-                .WithOrigins(
-                    "http://localhost:4200")
+                .WithOrigins(allowedOrigins)
                 .AllowAnyHeader()
                 .AllowAnyMethod();
         });
