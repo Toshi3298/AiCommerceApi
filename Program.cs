@@ -99,18 +99,39 @@ builder.Services.AddScoped<
 
 string jwtKey =
     builder.Configuration["Jwt:Key"]
-    ?? throw new InvalidOperationException(
-        "JWT Key bulunamadı.");
+    ?? string.Empty;
 
 string jwtIssuer =
     builder.Configuration["Jwt:Issuer"]
-    ?? throw new InvalidOperationException(
-        "JWT Issuer bulunamadı.");
+    ?? string.Empty;
 
 string jwtAudience =
     builder.Configuration["Jwt:Audience"]
-    ?? throw new InvalidOperationException(
-        "JWT Audience bulunamadı.");
+    ?? string.Empty;
+
+if (string.IsNullOrWhiteSpace(jwtKey))
+{
+    throw new InvalidOperationException(
+        "JWT Key boş bırakılamaz.");
+}
+
+if (Encoding.UTF8.GetByteCount(jwtKey) < 32)
+{
+    throw new InvalidOperationException(
+        "JWT Key en az 32 byte olmalıdır.");
+}
+
+if (string.IsNullOrWhiteSpace(jwtIssuer))
+{
+    throw new InvalidOperationException(
+        "JWT Issuer boş bırakılamaz.");
+}
+
+if (string.IsNullOrWhiteSpace(jwtAudience))
+{
+    throw new InvalidOperationException(
+        "JWT Audience boş bırakılamaz.");
+}
 
 builder.Services
     .AddAuthentication(
@@ -255,18 +276,34 @@ builder.Services.AddScoped<
 var app =
     builder.Build();
 
-using (var scope =
-       app.Services.CreateScope())
+bool applyMigrations =
+    builder.Configuration.GetValue<bool>(
+        "DatabaseInitialization:ApplyMigrations");
+
+bool seedData =
+    builder.Configuration.GetValue<bool>(
+        "DatabaseInitialization:SeedData");
+
+if (applyMigrations || seedData)
 {
+    using var scope =
+        app.Services.CreateScope();
+
     var context =
         scope.ServiceProvider
             .GetRequiredService<
                 ApplicationDbContext>();
 
-    await context.Database.MigrateAsync();
+    if (applyMigrations)
+    {
+        await context.Database.MigrateAsync();
+    }
 
-    await DatabaseSeeder.SeedAsync(
-        context);
+    if (seedData)
+    {
+        await DatabaseSeeder.SeedAsync(
+            context);
+    }
 }
 
 app.UseMiddleware<
