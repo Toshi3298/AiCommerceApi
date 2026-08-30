@@ -1,0 +1,57 @@
+properties:
+  template:
+    containers:
+      - name: ca-aicommerce-api-dev
+        image: acraicommerceburak.azurecr.io/aicommerce-api:9d16fed
+
+        env:
+          - name: ASPNETCORE_ENVIRONMENT
+            value: Production
+
+          - name: ConnectionStrings__DefaultConnection
+            secretRef: sql-connection
+
+          - name: Jwt__Key
+            secretRef: jwt-key
+
+          - name: DatabaseInitialization__ApplyMigrations
+            value: "false"
+
+          - name: DatabaseInitialization__SeedData
+            value: "false"
+
+        resources:
+          cpu: 0.5
+          memory: 1Gi
+
+        probes:
+          - type: Startup
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 3
+            periodSeconds: 3
+            timeoutSeconds: 3
+            failureThreshold: 30
+
+          - type: Liveness
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 10
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 3
+
+          - type: Readiness
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+
+    scale:
+      minReplicas: 0
+      maxReplicas: 1
